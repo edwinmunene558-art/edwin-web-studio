@@ -1,0 +1,195 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Private user account profile, MFA preference, encryption key fingerprint, and dashboard widget layout.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "photoUrl": { "type": "string", "maxLength": 500 },
+        "mfaEnabled": { "type": "boolean" },
+        "e2eeKeyFingerprint": { "type": "string", "maxLength": 128 },
+        "dashboardLayout": { "type": "array", "description": "Ordered widget keys (max 12)." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email", "photoUrl", "mfaEnabled", "e2eeKeyFingerprint", "dashboardLayout", "createdAt", "updatedAt"]
+    },
+    "YouTubeChannel": {
+      "title": "YouTubeChannel",
+      "description": "Linked YouTube channel account with real-time metrics and collaborator access.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "youtubeUrl": { "type": "string", "minLength": 8, "maxLength": 300 },
+        "handle": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "channelTitle": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "subscriberCount": { "type": "number" },
+        "totalViews": { "type": "number" },
+        "videoCount": { "type": "number" },
+        "engagementRate": { "type": "number" },
+        "collaboratorIds": { "type": "array", "description": "Bounded collaborator UIDs (max 20)." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "youtubeUrl", "handle", "channelTitle", "subscriberCount", "totalViews", "videoCount", "engagementRate", "collaboratorIds", "createdAt", "updatedAt"]
+    },
+    "ChannelVideo": {
+      "title": "ChannelVideo",
+      "description": "Latest YouTube video or Short upload with AI optimization report.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "channelId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "youtubeVideoId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "publishedAt": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "thumbnailUrl": { "type": "string", "maxLength": 500 },
+        "format": { "type": "string", "enum": ["long", "short"] },
+        "views": { "type": "number" },
+        "likes": { "type": "number" },
+        "comments": { "type": "number" },
+        "retentionScore": { "type": "number" },
+        "ctrEstimate": { "type": "number" },
+        "optimizationSummary": { "type": "string", "maxLength": 2000 },
+        "recommendedTitles": { "type": "array", "description": "Up to 5 AI title variants." },
+        "growthActions": { "type": "array", "description": "Up to 8 optimization actions." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "channelId", "ownerId", "youtubeVideoId", "title", "publishedAt", "thumbnailUrl", "format", "views", "likes", "comments", "retentionScore", "ctrEstimate", "optimizationSummary", "recommendedTitles", "growthActions", "createdAt", "updatedAt"]
+    },
+    "GeneratedAsset": {
+      "title": "GeneratedAsset",
+      "description": "AI-generated video or Short production brief with subscriber and view projections.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "channelId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "kind": { "type": "string", "enum": ["video", "short"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "hook": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "script": { "type": "string", "minLength": 1, "maxLength": 6000 },
+        "projectedViews": { "type": "number" },
+        "projectedSubscribers": { "type": "number" },
+        "storyboardSummary": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "channelId", "ownerId", "kind", "title", "hook", "script", "projectedViews", "projectedSubscribers", "storyboardSummary", "createdAt"]
+    },
+    "ContentSchedule": {
+      "title": "ContentSchedule",
+      "description": "Automated content publishing schedule entry.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "channelId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "format": { "type": "string", "enum": ["video", "short"] },
+        "scheduledFor": { "type": "string", "minLength": 4, "maxLength": 64 },
+        "optimalWindow": { "type": "string", "maxLength": 80 },
+        "status": { "type": "string", "enum": ["queued", "scheduled", "published"] },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "channelId", "title", "format", "scheduledFor", "optimalWindow", "status", "notes", "createdAt", "updatedAt"]
+    },
+    "CrmLead": {
+      "title": "CrmLead",
+      "description": "Sponsor or creator partnership lead synced with CRM platforms and AI priority scoring.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "company": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "contactName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "crmPlatform": { "type": "string", "enum": ["HubSpot", "Salesforce", "Pipedrive", "Webhook"] },
+        "dealValueUsd": { "type": "number" },
+        "aiPriorityScore": { "type": "number" },
+        "priorityTier": { "type": "string", "enum": ["high", "medium", "low"] },
+        "stage": { "type": "string", "enum": ["new", "qualified", "negotiation", "closed"] },
+        "encryptedNotes": { "type": "string", "maxLength": 3000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "company", "contactName", "crmPlatform", "dealValueUsd", "aiPriorityScore", "priorityTier", "stage", "encryptedNotes", "createdAt", "updatedAt"]
+    },
+    "ProjectMilestone": {
+      "title": "ProjectMilestone",
+      "description": "Phased delivery milestone with budget tracking, technical risks, and mitigation status.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "phase": { "type": "string", "enum": ["Design", "Alpha", "Beta", "Deployment"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "progressPct": { "type": "number" },
+        "budgetUsd": { "type": "number" },
+        "spentUsd": { "type": "number" },
+        "status": { "type": "string", "enum": ["planned", "active", "blocked", "completed"] },
+        "riskSummary": { "type": "string", "maxLength": 600 },
+        "mitigationPlan": { "type": "string", "maxLength": 600 },
+        "targetDate": { "type": "string", "minLength": 4, "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "phase", "title", "progressPct", "budgetUsd", "spentUsd", "status", "riskSummary", "mitigationPlan", "targetDate", "createdAt", "updatedAt"]
+    },
+    "EncryptedBackup": {
+      "title": "EncryptedBackup",
+      "description": "Encrypted point-in-time cloud backup snapshot.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "label": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "payloadHash": { "type": "string", "minLength": 8, "maxLength": 128 },
+        "itemCount": { "type": "number" },
+        "encryptedBundle": { "type": "string", "minLength": 2, "maxLength": 100000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "label", "payloadHash", "itemCount", "encryptedBundle", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Owner-only private user account document."
+    },
+    "/channels/{channelId}": {
+      "schema": { "$ref": "#/entities/YouTubeChannel" },
+      "description": "Linked YouTube channel workspaces."
+    },
+    "/channels/{channelId}/videos/{videoId}": {
+      "schema": { "$ref": "#/entities/ChannelVideo" },
+      "description": "Latest video uploads and AI optimization reports per channel."
+    },
+    "/channels/{channelId}/generatedAssets/{assetId}": {
+      "schema": { "$ref": "#/entities/GeneratedAsset" },
+      "description": "AI-generated video and Short plans per channel."
+    },
+    "/schedules/{scheduleId}": {
+      "schema": { "$ref": "#/entities/ContentSchedule" },
+      "description": "Content publishing schedule queue."
+    },
+    "/crmLeads/{leadId}": {
+      "schema": { "$ref": "#/entities/CrmLead" },
+      "description": "CRM sponsorship and creator leads."
+    },
+    "/milestones/{milestoneId}": {
+      "schema": { "$ref": "#/entities/ProjectMilestone" },
+      "description": "Project delivery phases, budgets, risks, and progress tracking."
+    },
+    "/backups/{backupId}": {
+      "schema": { "$ref": "#/entities/EncryptedBackup" },
+      "description": "Automated and manual encrypted workspace backups."
+    }
+  }
+}

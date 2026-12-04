@@ -1,0 +1,404 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidStringList(listVal, maxItems, maxItemLen) {
+      return listVal is list
+        && listVal.size() <= maxItems
+        && (listVal.size() == 0 || (listVal[0] is string && listVal[0].size() <= maxItemLen));
+    }
+
+    function isValidUser(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'email', 'photoUrl',
+          'mfaEnabled', 'e2eeKeyFingerprint', 'dashboardLayout',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'email', 'photoUrl',
+          'mfaEnabled', 'e2eeKeyFingerprint', 'dashboardLayout',
+          'createdAt', 'updatedAt'
+        ])
+        && data.uid is string && data.uid == userId && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.photoUrl is string && data.photoUrl.size() <= 500
+        && data.mfaEnabled is bool
+        && data.e2eeKeyFingerprint is string && data.e2eeKeyFingerprint.size() <= 128
+        && isValidStringList(data.dashboardLayout, 12, 48)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChannel(data, channelId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'youtubeUrl', 'handle', 'channelTitle',
+          'subscriberCount', 'totalViews', 'videoCount', 'engagementRate',
+          'collaboratorIds', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'youtubeUrl', 'handle', 'channelTitle',
+          'subscriberCount', 'totalViews', 'videoCount', 'engagementRate',
+          'collaboratorIds', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == channelId && isValidId(data.id)
+        && data.ownerId is string && isValidId(data.ownerId)
+        && data.youtubeUrl is string && data.youtubeUrl.size() >= 8 && data.youtubeUrl.size() <= 300
+        && data.handle is string && data.handle.size() >= 1 && data.handle.size() <= 100
+        && data.channelTitle is string && data.channelTitle.size() >= 1 && data.channelTitle.size() <= 160
+        && data.subscriberCount is number && data.subscriberCount >= 0
+        && data.totalViews is number && data.totalViews >= 0
+        && data.videoCount is number && data.videoCount >= 0
+        && data.engagementRate is number && data.engagementRate >= 0 && data.engagementRate <= 100
+        && isValidStringList(data.collaboratorIds, 20, 128)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isChannelMember(channelId) {
+      return exists(/databases/$(database)/documents/channels/$(channelId))
+        && (
+          get(/databases/$(database)/documents/channels/$(channelId)).data.ownerId == request.auth.uid
+          || request.auth.uid in get(/databases/$(database)/documents/channels/$(channelId)).data.collaboratorIds
+        );
+    }
+
+    function isValidVideo(data, channelId, videoId) {
+      return data.keys().hasAll([
+          'id', 'channelId', 'ownerId', 'youtubeVideoId', 'title', 'publishedAt',
+          'thumbnailUrl', 'format', 'views', 'likes', 'comments',
+          'retentionScore', 'ctrEstimate', 'optimizationSummary',
+          'recommendedTitles', 'growthActions', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'channelId', 'ownerId', 'youtubeVideoId', 'title', 'publishedAt',
+          'thumbnailUrl', 'format', 'views', 'likes', 'comments',
+          'retentionScore', 'ctrEstimate', 'optimizationSummary',
+          'recommendedTitles', 'growthActions', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == videoId && isValidId(data.id)
+        && data.channelId is string && data.channelId == channelId && isValidId(data.channelId)
+        && data.ownerId is string && isValidId(data.ownerId)
+        && data.youtubeVideoId is string && data.youtubeVideoId.size() >= 1 && data.youtubeVideoId.size() <= 64
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.publishedAt is string && data.publishedAt.size() >= 1 && data.publishedAt.size() <= 64
+        && data.thumbnailUrl is string && data.thumbnailUrl.size() <= 500
+        && data.format in ['long', 'short']
+        && data.views is number && data.views >= 0
+        && data.likes is number && data.likes >= 0
+        && data.comments is number && data.comments >= 0
+        && data.retentionScore is number && data.retentionScore >= 0 && data.retentionScore <= 100
+        && data.ctrEstimate is number && data.ctrEstimate >= 0 && data.ctrEstimate <= 100
+        && data.optimizationSummary is string && data.optimizationSummary.size() <= 2000
+        && isValidStringList(data.recommendedTitles, 5, 200)
+        && isValidStringList(data.growthActions, 8, 300)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGeneratedAsset(data, channelId, assetId) {
+      return data.keys().hasAll([
+          'id', 'channelId', 'ownerId', 'kind', 'title', 'hook', 'script',
+          'projectedViews', 'projectedSubscribers', 'storyboardSummary', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'channelId', 'ownerId', 'kind', 'title', 'hook', 'script',
+          'projectedViews', 'projectedSubscribers', 'storyboardSummary', 'createdAt'
+        ])
+        && data.id is string && data.id == assetId && isValidId(data.id)
+        && data.channelId is string && data.channelId == channelId && isValidId(data.channelId)
+        && data.ownerId is string && isValidId(data.ownerId)
+        && data.kind in ['video', 'short']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.hook is string && data.hook.size() >= 1 && data.hook.size() <= 400
+        && data.script is string && data.script.size() >= 1 && data.script.size() <= 6000
+        && data.projectedViews is number && data.projectedViews >= 0
+        && data.projectedSubscribers is number && data.projectedSubscribers >= 0
+        && data.storyboardSummary is string && data.storyboardSummary.size() <= 2000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSchedule(data, scheduleId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'channelId', 'title', 'format', 'scheduledFor',
+          'optimalWindow', 'status', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'channelId', 'title', 'format', 'scheduledFor',
+          'optimalWindow', 'status', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == scheduleId && isValidId(data.id)
+        && data.ownerId is string && isValidId(data.ownerId)
+        && data.channelId is string && isValidId(data.channelId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.format in ['video', 'short']
+        && data.scheduledFor is string && data.scheduledFor.size() >= 4 && data.scheduledFor.size() <= 64
+        && data.optimalWindow is string && data.optimalWindow.size() <= 80
+        && data.status in ['queued', 'scheduled', 'published']
+        && data.notes is string && data.notes.size() <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCrmLead(data, leadId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'company', 'contactName', 'crmPlatform',
+          'dealValueUsd', 'aiPriorityScore', 'priorityTier', 'stage',
+          'encryptedNotes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'company', 'contactName', 'crmPlatform',
+          'dealValueUsd', 'aiPriorityScore', 'priorityTier', 'stage',
+          'encryptedNotes', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == leadId && isValidId(data.id)
+        && data.ownerId is string && isValidId(data.ownerId)
+        && data.company is string && data.company.size() >= 1 && data.company.size() <= 120
+        && data.contactName is string && data.contactName.size() >= 1 && data.contactName.size() <= 120
+        && data.crmPlatform in ['HubSpot', 'Salesforce', 'Pipedrive', 'Webhook']
+        && data.dealValueUsd is number && data.dealValueUsd >= 0
+        && data.aiPriorityScore is number && data.aiPriorityScore >= 0 && data.aiPriorityScore <= 100
+        && data.priorityTier in ['high', 'medium', 'low']
+        && data.stage in ['new', 'qualified', 'negotiation', 'closed']
+        && data.encryptedNotes is string && data.encryptedNotes.size() <= 3000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMilestone(data, milestoneId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'phase', 'title', 'progressPct', 'budgetUsd',
+          'spentUsd', 'status', 'riskSummary', 'mitigationPlan', 'targetDate',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'phase', 'title', 'progressPct', 'budgetUsd',
+          'spentUsd', 'status', 'riskSummary', 'mitigationPlan', 'targetDate',
+          'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == milestoneId && isValidId(data.id)
+        && data.ownerId is string && isValidId(data.ownerId)
+        && data.phase in ['Design', 'Alpha', 'Beta', 'Deployment']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+        && data.progressPct is number && data.progressPct >= 0 && data.progressPct <= 100
+        && data.budgetUsd is number && data.budgetUsd >= 0
+        && data.spentUsd is number && data.spentUsd >= 0
+        && data.status in ['planned', 'active', 'blocked', 'completed']
+        && data.riskSummary is string && data.riskSummary.size() <= 600
+        && data.mitigationPlan is string && data.mitigationPlan.size() <= 600
+        && data.targetDate is string && data.targetDate.size() >= 4 && data.targetDate.size() <= 40
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBackup(data, backupId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'label', 'payloadHash', 'itemCount', 'encryptedBundle', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'label', 'payloadHash', 'itemCount', 'encryptedBundle', 'createdAt'
+        ])
+        && data.id is string && data.id == backupId && isValidId(data.id)
+        && data.ownerId is string && isValidId(data.ownerId)
+        && data.label is string && data.label.size() >= 1 && data.label.size() <= 140
+        && data.payloadHash is string && data.payloadHash.size() >= 8 && data.payloadHash.size() <= 128
+        && data.itemCount is number && data.itemCount >= 0
+        && data.encryptedBundle is string && data.encryptedBundle.size() >= 2 && data.encryptedBundle.size() <= 100000
+        && data.createdAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId) && isVerifiedUser() && isOwner(userId)
+        && isValidUser(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isVerifiedUser() && isOwner(userId)
+        && isValidUser(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoUrl', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['mfaEnabled', 'e2eeKeyFingerprint', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['dashboardLayout', 'updatedAt'])
+        );
+      allow delete: if false;
+    }
+
+    match /channels/{channelId} {
+      allow get: if isValidId(channelId) && isSignedIn()
+        && (existing().ownerId == request.auth.uid || request.auth.uid in existing().collaboratorIds);
+      allow list: if isSignedIn()
+        && (existing().ownerId == request.auth.uid || request.auth.uid in existing().collaboratorIds);
+      allow create: if isValidId(channelId) && isVerifiedUser()
+        && isValidChannel(incoming(), channelId)
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(channelId) && isVerifiedUser()
+        && isValidChannel(incoming(), channelId)
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'channelTitle', 'subscriberCount', 'totalViews', 'videoCount', 'engagementRate', 'updatedAt'
+          ])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['collaboratorIds', 'updatedAt'])
+        );
+      allow delete: if isValidId(channelId) && isVerifiedUser() && existing().ownerId == request.auth.uid;
+
+      match /videos/{videoId} {
+        allow get: if isValidId(channelId) && isValidId(videoId) && isSignedIn() && isChannelMember(channelId);
+        allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(channelId) && isValidId(videoId) && isVerifiedUser()
+          && isValidVideo(incoming(), channelId, videoId)
+          && incoming().ownerId == request.auth.uid
+          && isChannelMember(channelId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(channelId) && isValidId(videoId) && isVerifiedUser()
+          && isValidVideo(incoming(), channelId, videoId)
+          && isChannelMember(channelId)
+          && incoming().id == existing().id
+          && incoming().channelId == existing().channelId
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'views', 'likes', 'comments', 'retentionScore', 'ctrEstimate',
+              'optimizationSummary', 'recommendedTitles', 'growthActions', 'updatedAt'
+            ])
+          );
+        allow delete: if isValidId(channelId) && isValidId(videoId) && isVerifiedUser()
+          && existing().ownerId == request.auth.uid && isChannelMember(channelId);
+      }
+
+      match /generatedAssets/{assetId} {
+        allow get: if isValidId(channelId) && isValidId(assetId) && isSignedIn() && isChannelMember(channelId);
+        allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(channelId) && isValidId(assetId) && isVerifiedUser()
+          && isValidGeneratedAsset(incoming(), channelId, assetId)
+          && incoming().ownerId == request.auth.uid
+          && isChannelMember(channelId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(channelId) && isValidId(assetId) && isVerifiedUser()
+          && existing().ownerId == request.auth.uid && isChannelMember(channelId);
+      }
+    }
+
+    match /schedules/{scheduleId} {
+      allow get: if isValidId(scheduleId) && isSignedIn() && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(scheduleId) && isVerifiedUser()
+        && isValidSchedule(incoming(), scheduleId)
+        && incoming().ownerId == request.auth.uid
+        && isChannelMember(incoming().channelId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(scheduleId) && isVerifiedUser()
+        && isValidSchedule(incoming(), scheduleId)
+        && existing().ownerId == request.auth.uid
+        && existing().status != 'published'
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().channelId == existing().channelId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['scheduledFor', 'optimalWindow', 'status', 'notes', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['title', 'format', 'updatedAt'])
+        );
+      allow delete: if isValidId(scheduleId) && isVerifiedUser() && existing().ownerId == request.auth.uid;
+    }
+
+    match /crmLeads/{leadId} {
+      allow get: if isValidId(leadId) && isSignedIn() && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(leadId) && isVerifiedUser()
+        && isValidCrmLead(incoming(), leadId)
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(leadId) && isVerifiedUser()
+        && isValidCrmLead(incoming(), leadId)
+        && existing().ownerId == request.auth.uid
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['stage', 'dealValueUsd', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['aiPriorityScore', 'priorityTier', 'encryptedNotes', 'updatedAt'])
+        );
+      allow delete: if isValidId(leadId) && isVerifiedUser() && existing().ownerId == request.auth.uid;
+    }
+
+    match /milestones/{milestoneId} {
+      allow get: if isValidId(milestoneId) && isSignedIn() && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(milestoneId) && isVerifiedUser()
+        && isValidMilestone(incoming(), milestoneId)
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(milestoneId) && isVerifiedUser()
+        && isValidMilestone(incoming(), milestoneId)
+        && existing().ownerId == request.auth.uid
+        && existing().status != 'completed'
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['progressPct', 'spentUsd', 'status', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['riskSummary', 'mitigationPlan', 'targetDate', 'updatedAt'])
+        );
+      allow delete: if isValidId(milestoneId) && isVerifiedUser() && existing().ownerId == request.auth.uid;
+    }
+
+    match /backups/{backupId} {
+      allow get: if isValidId(backupId) && isSignedIn() && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(backupId) && isVerifiedUser()
+        && isValidBackup(incoming(), backupId)
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(backupId) && isVerifiedUser() && existing().ownerId == request.auth.uid;
+    }
+  }
+}

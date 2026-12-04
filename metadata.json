@@ -1,6 +1,6 @@
 {
-  "name": "",
-  "description": "",
+  "name": "CreatorPulse",
+  "description": "YouTube analytics, AI content optimization, video and Shorts planning studio, automated scheduling, CRM lead intelligence, and encrypted project delivery hub.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
